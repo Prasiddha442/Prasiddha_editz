@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prasiddha Edits | Cinematic Video & Photo Editing</title>
+<meta name="description" content="Fast-turnaround, cinematic video and photo editing for YouTubers, Instagram creators and brands.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<!-- three.js powers the 3D hero scene -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  // Brand colours live here. Change once, updates everywhere.
+  tailwind.config = { theme: { extend: {
+    colors: { ink:'#0b0b0f', panel:'#14141b', violet:'#8b5cf6', cyan:'#22d3ee' },
+    fontFamily: { display:['"Space Grotesk"','Inter','system-ui','sans-serif'], sans:['Inter','system-ui','sans-serif'] }
+  }}};
+</script>
+<style>
+  :root { color-scheme: dark; box-sizing: border-box; padding-top: env(safe-area-inset-top,0px); padding-bottom: env(safe-area-inset-bottom,0px); }
+  html { scroll-padding-top: calc(80px + env(safe-area-inset-top,0px)); }
+  body { background:#0b0b0f; color:#fff; }
+  .grad-text { background:linear-gradient(90deg,#8b5cf6,#22d3ee); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .glow { box-shadow:0 0 20px rgba(139,92,246,.55),0 0 40px rgba(34,211,238,.25); transition:.25s; }
+  .glow:hover { box-shadow:0 0 28px rgba(139,92,246,.9),0 0 55px rgba(34,211,238,.45); transform:translateY(-2px); }
+  .card { background:#14141b; border:1px solid rgba(255,255,255,.07); transition:.3s; }
+  .card:hover { border-color:rgba(139,92,246,.6); transform:translateY(-6px); }
+  .tab.active { background:linear-gradient(90deg,#8b5cf6,#22d3ee); color:#fff; border-color:transparent; }
+  body::before { content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); background:rgba(11,11,15,.85); z-index:60; }
+  /* Reveal-on-scroll */
+  .reveal { opacity:0; transform:translateY(24px); transition:.7s; }
+  .reveal.show { opacity:1; transform:none; }
+  /* 3D tilt cards: JS sets the rotation, children float forward in 3D space */
+  .tilt { transform-style:preserve-3d; will-change:transform; transition:transform .12s ease-out,opacity .7s,border-color .3s,box-shadow .25s; }
+  .tilt > * { transform:translateZ(18px); }
+  #hero3d { opacity:.9; }
+  @media (max-width:1023px) { #hero3d { opacity:.4; } }
+  /* music button equalizer */
+  .eq { display:inline-flex; gap:2px; align-items:flex-end; height:14px; }
+  .eq i { width:3px; height:4px; background:#22d3ee; border-radius:2px; }
+  .eq.on i { animation:eq .6s infinite ease-in-out alternate; }
+  .eq.on i:nth-child(2) { animation-delay:.2s; } .eq.on i:nth-child(3) { animation-delay:.4s; }
+  @keyframes eq { to { height:14px; } }
+</style>
+</head>
+<body class="font-sans antialiased">
+
+<!-- ============ 1. STICKY NAV ============ -->
+<header class="fixed left-0 right-0 z-50 backdrop-blur bg-ink/80 border-b border-white/10" style="top:env(safe-area-inset-top,0px)">
+  <nav class="max-w-6xl mx-auto px-5 h-[72px] flex items-center justify-between">
+    <a href="#home" class="font-display font-bold tracking-widest text-lg">PRASIDDHA <span class="grad-text">EDITS</span></a>
+    <ul class="hidden md:flex gap-8 text-sm text-white/70">
+      <li><a class="hover:text-cyan transition" href="#work">Work</a></li>
+      <li><a class="hover:text-cyan transition" href="#services">Services</a></li>
+      <li><a class="hover:text-cyan transition" href="#pricing">Pricing</a></li>
+      <li><a class="hover:text-cyan transition" href="#about">About</a></li>
+      <li><a class="hover:text-cyan transition" href="#contact">Contact</a></li>
+    </ul>
+    <div class="flex items-center gap-3">
+      <a href="#contact" class="glow hidden sm:inline-block bg-violet rounded-full px-5 py-2 text-sm font-semibold">Book an Edit</a>
+      <button id="menuBtn" class="md:hidden p-2" aria-label="Menu"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+  </nav>
+  <!-- Mobile menu -->
+  <div id="mobileMenu" class="hidden md:hidden border-t border-white/10 bg-ink px-5 py-4 space-y-3 text-white/80">
+    <a class="block" href="#work">Work</a><a class="block" href="#services">Services</a><a class="block" href="#pricing">Pricing</a><a class="block" href="#about">About</a><a class="block" href="#contact">Contact</a>
+    <a href="#contact" class="glow block text-center bg-violet rounded-full py-2 font-semibold">Book an Edit</a>
+  </div>
+</header>
+
+<main>
+<!-- ============ 2. HERO ============ -->
+<section id="home" class="relative pt-36 pb-24 overflow-hidden">
+  <div class="absolute -top-20 -left-20 w-96 h-96 bg-violet/30 blur-[120px] rounded-full"></div>
+  <div class="absolute top-40 -right-20 w-96 h-96 bg-cyan/20 blur-[120px] rounded-full"></div>
+  <!-- 3D hero scene (three.js). Colours and shapes are set in the 3D SCENE block in the script. -->
+  <canvas id="hero3d" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+  <div class="relative max-w-6xl mx-auto px-5 grid lg:grid-cols-2 gap-14 items-center">
+    <div>
+      <span class="inline-block text-xs tracking-widest uppercase border border-white/15 rounded-full px-4 py-1 text-cyan mb-6">48-hour turnaround · Unlimited vibes</span>
+      <h1 class="font-display font-bold text-4xl sm:text-6xl leading-tight">Cinematic edits, <span class="grad-text">delivered fast.</span></h1>
+      <p class="mt-6 text-lg text-white/70 max-w-xl">Scroll-stopping videos and photos for YouTubers, Instagram creators and brands who want more views, more watch time and zero editing headaches.</p>
+      <div class="mt-9 flex flex-wrap gap-4">
+        <a href="#work" class="glow bg-violet rounded-full px-7 py-3 font-semibold">View Portfolio</a>
+        <a href="#contact" class="rounded-full px-7 py-3 font-semibold border border-white/25 hover:border-cyan hover:text-cyan transition">Get a Quote</a>
+      </div>
+      <div class="mt-10 flex gap-8 text-sm text-white/60">
+        <div><b class="block text-2xl text-white font-display">300+</b>Projects</div>
+        <div><b class="block text-2xl text-white font-display">48h</b>Avg. delivery</div>
+        <div><b class="block text-2xl text-white font-display">100%</b>Revision-friendly</div>
+      </div>
+    </div>
+    <!-- Showreel preview card: click opens the modal. Swap numbers/text in SHOWREEL below. -->
+    <!-- Empty space: the 3D hacker character shows here. -->
+    <div class="hidden lg:flex min-h-[430px] items-end justify-center"><span class="text-xs text-white/50">Hover the hacker to reveal his face</span></div>
+    <button id="showreel" class="group relative aspect-video rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-br from-violet/60 via-ink to-cyan/50 text-left glow lg:col-span-2 w-full max-w-2xl mx-auto">
+      <div class="absolute inset-0 opacity-30" style="background:repeating-linear-gradient(90deg,transparent 0 38px,rgba(255,255,255,.08) 38px 40px)"></div>
+      <div class="absolute inset-0 flex items-center justify-center">
+        <span class="w-20 h-20 rounded-full bg-white/15 backdrop-blur border border-white/40 flex items-center justify-center group-hover:scale-110 transition"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
+      </div>
+      <div class="absolute bottom-0 inset-x-0 p-5 bg-gradient-to-t from-black/80 to-transparent flex justify-between items-end">
+        <div><p class="font-display font-bold">2026 Showreel</p><p class="text-xs text-white/60">Premiere Pro · After Effects · DaVinci</p></div>
+        <span class="text-xs bg-black/60 rounded px-2 py-1">1:12</span>
+      </div>
+    </button>
+  </div>
+</section>
+
+<!-- ============ 3. PORTFOLIO ============ -->
+<section id="work" class="py-24 bg-panel/40">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center mb-10 reveal">
+      <h2 class="font-display font-bold text-3xl sm:text-4xl">Selected <span class="grad-text">Work</span></h2>
+      <p class="text-white/60 mt-3">Tap any project to preview.</p>
+    </div>
+    <div id="tabs" class="flex flex-wrap justify-center gap-3 mb-12">
+      <button data-f="all" class="tab active border border-white/15 rounded-full px-5 py-2 text-sm transition">All</button>
+      <button data-f="shorts" class="tab border border-white/15 rounded-full px-5 py-2 text-sm transition">Reels/Shorts</button>
+      <button data-f="youtube" class="tab border border-white/15 rounded-full px-5 py-2 text-sm transition">YouTube Long-Form</button>
+      <button data-f="color" class="tab border border-white/15 rounded-full px-5 py-2 text-sm transition">Color Grading &amp; Thumbnails</button>
+    </div>
+    <div id="grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </div>
+</section>
+
+<!-- ============ 4. SERVICES ============ -->
+<section id="services" class="py-24">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center mb-14 reveal">
+      <h2 class="font-display font-bold text-3xl sm:text-4xl">What I <span class="grad-text">Create</span></h2>
+      <p class="text-white/60 mt-3">Everything your content needs, from cut to polish.</p>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="card reveal rounded-2xl p-7">
+        <div class="w-12 h-12 rounded-xl bg-violet/20 text-violet flex items-center justify-center mb-5"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="12" height="22" rx="3"/><path d="M13 20h.01"/></svg></div>
+        <h3 class="font-display font-bold text-lg mb-2">Short-Form Viral Edits</h3>
+        <p class="text-sm text-white/60">Hook-first Reels, TikToks and Shorts with captions, beat-synced cuts and punchy sound design.</p>
+      </div>
+      <div class="card reveal rounded-2xl p-7">
+        <div class="w-12 h-12 rounded-xl bg-cyan/20 text-cyan flex items-center justify-center mb-5"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="22" height="16" rx="3"/><path d="M11 10l5 3-5 3z" fill="currentColor"/></svg></div>
+        <h3 class="font-display font-bold text-lg mb-2">YouTube Video Editing</h3>
+        <p class="text-sm text-white/60">Retention-focused storytelling, pacing, B-roll, music and mixing for long-form channels.</p>
+      </div>
+      <div class="card reveal rounded-2xl p-7">
+        <div class="w-12 h-12 rounded-xl bg-violet/20 text-violet flex items-center justify-center mb-5"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2l3 7 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1z"/></svg></div>
+        <h3 class="font-display font-bold text-lg mb-2">Motion Graphics &amp; VFX</h3>
+        <p class="text-sm text-white/60">Animated titles, lower thirds, logo stingers and subtle VFX that elevate your brand.</p>
+      </div>
+      <div class="card reveal rounded-2xl p-7">
+        <div class="w-12 h-12 rounded-xl bg-cyan/20 text-cyan flex items-center justify-center mb-5"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="13" r="10"/><path d="M13 3v20M3 13h20" opacity=".5"/><circle cx="13" cy="13" r="4"/></svg></div>
+        <h3 class="font-display font-bold text-lg mb-2">Thumbnail Design &amp; Color Grading</h3>
+        <p class="text-sm text-white/60">Click-worthy thumbnails and cinematic grades that give every frame a consistent look.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. PRICING ============ -->
+<!-- EDIT PRICES HERE: change the amounts and bullet points inside each card.
+     data-plan is the text that gets pre-selected in the contact form. -->
+<section id="pricing" class="py-24 bg-panel/40">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center mb-14 reveal">
+      <h2 class="font-display font-bold text-3xl sm:text-4xl">Simple <span class="grad-text">Pricing</span></h2>
+      <p class="text-white/60 mt-3">No hidden fees. Custom quotes available for bigger projects.</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6 items-stretch">
+      <div class="card reveal rounded-2xl p-8 flex flex-col">
+        <h3 class="font-display font-bold text-xl">Starter Creator</h3>
+        <p class="text-white/50 text-sm mt-1">Perfect for short-form creators</p>
+        <p class="mt-6"><span class="text-4xl font-display font-bold">$99</span><span class="text-white/50"> / pack</span></p> <!-- PRICE -->
+        <ul class="mt-6 space-y-3 text-sm text-white/75 flex-1">
+          <li>✓ 5 Reels / Shorts (up to 60s)</li><li>✓ Captions &amp; sound design</li><li>✓ 2 revisions per video</li><li>✓ 48-hour delivery</li>
+        </ul>
+        <button data-plan="Starter Creator" class="choose mt-8 border border-white/25 rounded-full py-3 font-semibold hover:border-cyan hover:text-cyan transition">Choose Plan</button>
+      </div>
+      <div class="card reveal rounded-2xl p-8 flex flex-col relative border-violet/70 md:-translate-y-3 glow">
+        <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-violet to-cyan text-xs font-bold px-4 py-1 rounded-full">MOST POPULAR</span>
+        <h3 class="font-display font-bold text-xl">Pro YouTuber</h3>
+        <p class="text-white/50 text-sm mt-1">For growing long-form channels</p>
+        <p class="mt-6"><span class="text-4xl font-display font-bold">$249</span><span class="text-white/50"> / video</span></p> <!-- PRICE -->
+        <ul class="mt-6 space-y-3 text-sm text-white/75 flex-1">
+          <li>✓ Up to 15-min video edit</li><li>✓ Motion graphics &amp; B-roll</li><li>✓ Color grading + custom thumbnail</li><li>✓ 3 revisions</li><li>✓ Priority 72-hour delivery</li>
+        </ul>
+        <button data-plan="Pro YouTuber" class="choose mt-8 bg-violet rounded-full py-3 font-semibold hover:bg-violet/80 transition">Choose Plan</button>
+      </div>
+      <div class="card reveal rounded-2xl p-8 flex flex-col">
+        <h3 class="font-display font-bold text-xl">Monthly Retainer</h3>
+        <p class="text-white/50 text-sm mt-1">Your on-call editing partner</p>
+        <p class="mt-6"><span class="text-4xl font-display font-bold">$799</span><span class="text-white/50"> / month</span></p> <!-- PRICE -->
+        <ul class="mt-6 space-y-3 text-sm text-white/75 flex-1">
+          <li>✓ 4 long-form + 12 shorts monthly</li><li>✓ Thumbnails &amp; color grading included</li><li>✓ Unlimited revisions</li><li>✓ Dedicated editor &amp; Slack/WhatsApp support</li>
+        </ul>
+        <button data-plan="Monthly Retainer" class="choose mt-8 border border-white/25 rounded-full py-3 font-semibold hover:border-cyan hover:text-cyan transition">Choose Plan</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. WORKFLOW ============ -->
+<section id="about" class="py-24">
+  <div class="max-w-6xl mx-auto px-5">
+    <div class="text-center mb-14 reveal">
+      <h2 class="font-display font-bold text-3xl sm:text-4xl">From Raw to <span class="grad-text">Ready</span></h2>
+      <p class="text-white/60 mt-3 max-w-xl mx-auto">Hi, I'm Prasiddha, a editor obsessed with pacing and polish. Here's how we'll work together.</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="card reveal rounded-2xl p-8"><span class="font-display text-5xl font-bold grad-text">01</span><h3 class="font-display font-bold text-xl mt-4 mb-2">Send Raw Footage</h3><p class="text-sm text-white/60">Share a Google Drive link and a quick brief with references, style and deadline.</p></div>
+      <div class="card reveal rounded-2xl p-8"><span class="font-display text-5xl font-bold grad-text">02</span><h3 class="font-display font-bold text-xl mt-4 mb-2">Magic &amp; Revisions</h3><p class="text-sm text-white/60">I cut, grade and animate. You review a draft and request tweaks until it's perfect.</p></div>
+      <div class="card reveal rounded-2xl p-8"><span class="font-display text-5xl font-bold grad-text">03</span><h3 class="font-display font-bold text-xl mt-4 mb-2">Ready-to-Publish File</h3><p class="text-sm text-white/60">Receive final exports sized for YouTube, Instagram or TikTok, ready to upload.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. CONTACT ============ -->
+<section id="contact" class="py-24 bg-panel/40">
+  <div class="max-w-3xl mx-auto px-5">
+    <div class="text-center mb-10 reveal">
+      <h2 class="font-display font-bold text-3xl sm:text-4xl">Book Your <span class="grad-text">Edit</span></h2>
+      <p class="text-white/60 mt-3">Tell me about your project. I reply within 24 hours.</p>
+    </div>
+    <form id="bookForm" class="card reveal rounded-2xl p-6 sm:p-8 space-y-5 hover:!translate-y-0">
+      <div class="grid sm:grid-cols-2 gap-5">
+        <label class="block text-sm">Name<input required name="name" class="mt-1 w-full bg-ink border border-white/15 rounded-lg px-4 py-3 focus:outline-none focus:border-violet"></label>
+        <label class="block text-sm">Email / Social Handle<input required name="contact" class="mt-1 w-full bg-ink border border-white/15 rounded-lg px-4 py-3 focus:outline-none focus:border-violet"></label>
+      </div>
+      <label class="block text-sm">Project Type
+        <select id="projectType" name="type" class="mt-1 w-full bg-ink border border-white/15 rounded-lg px-4 py-3 focus:outline-none focus:border-violet">
+          <option value="">Select a package or type</option>
+          <option>Starter Creator</option><option>Pro YouTuber</option><option>Monthly Retainer</option><option>Custom / Not sure yet</option>
+        </select></label>
+      <label class="block text-sm">Google Drive / Footage Link<input type="url" name="link" placeholder="https://drive.google.com/..." class="mt-1 w-full bg-ink border border-white/15 rounded-lg px-4 py-3 focus:outline-none focus:border-violet"></label>
+      <label class="block text-sm">Project Details<textarea name="details" rows="4" class="mt-1 w-full bg-ink border border-white/15 rounded-lg px-4 py-3 focus:outline-none focus:border-violet" placeholder="Length, style, references, deadline..."></textarea></label>
+      <button class="glow w-full bg-gradient-to-r from-violet to-cyan rounded-full py-3 font-bold">Send Request</button>
+      <p id="formMsg" class="hidden text-center text-cyan text-sm"></p>
+    </form>
+    <!-- SOCIAL LINKS: replace each href with your real profile URL -->
+    <div class="flex justify-center gap-6 mt-10 text-sm text-white/70">
+      <a class="hover:text-cyan transition" href="https://instagram.com/" target="_blank" rel="noopener">Instagram</a>
+      <a class="hover:text-cyan transition" href="https://youtube.com/" target="_blank" rel="noopener">YouTube</a>
+      <a class="hover:text-cyan transition" href="https://behance.net/" target="_blank" rel="noopener">Behance</a>
+      <a class="hover:text-cyan transition" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-white/10 py-8 text-center text-sm text-white/50">
+  © <span id="yr"></span> Prasiddha Edits. All rights reserved. Crafted frame by frame.
+</footer>
+
+<!-- ============ PHONK MUSIC BUTTON + HINT ============ -->
+<div id="musicHint" class="fixed left-1/2 -translate-x-1/2 z-[65] text-xs bg-panel/90 border border-white/15 rounded-full px-4 py-2 pointer-events-none whitespace-nowrap" style="bottom:calc(76px + env(safe-area-inset-bottom,0px))">🎧 Tap anywhere to drop the phonk</div>
+<button id="musicBtn" class="glow fixed right-5 z-[65] flex items-center gap-2 bg-panel border border-white/20 rounded-full pl-4 pr-5 py-3 text-sm font-semibold" style="bottom:calc(20px + env(safe-area-inset-bottom,0px))"><span class="eq"><i></i><i></i><i></i></span><span id="musicLabel">Phonk: OFF</span></button>
+
+<!-- ============ PREVIEW MODAL ============ -->
+<div id="modal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur items-center justify-center p-4">
+  <div class="bg-panel border border-white/10 rounded-2xl w-full max-w-3xl overflow-hidden relative">
+    <button id="closeModal" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-violet transition" aria-label="Close">✕</button>
+    <div id="mediaBox" class="aspect-video flex items-center justify-center"></div>
+    <div class="p-6">
+      <h3 id="mTitle" class="font-display font-bold text-2xl"></h3>
+      <p id="mTools" class="text-cyan text-sm mt-1"></p>
+      <p id="mDesc" class="text-white/60 text-sm mt-3"></p>
+      <a href="#contact" id="mCta" class="glow inline-block mt-5 bg-violet rounded-full px-6 py-2 text-sm font-semibold">Get something like this</a>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   PROJECTS: edit this list to swap in your real work.
+   - cat:   shorts | youtube | color  (matches the filter tabs)
+   - video: paste an embed URL (e.g. https://www.youtube.com/embed/VIDEO_ID)
+            Leave "" to show a placeholder in the preview.
+   - from/to: gradient colours used for the placeholder thumbnail.
+   ============================================================ */
+const PROJECTS = [
+  { title:'Neon Street Food Reel',  cat:'shorts',  tools:'Premiere Pro · After Effects', desc:'30-second beat-synced reel with kinetic captions.', video:'', from:'#8b5cf6', to:'#0b0b0f' },
+  { title:'Travel Vlog: Himalayas', cat:'youtube', tools:'DaVinci Resolve · Premiere Pro', desc:'12-minute cinematic travel story with custom score.', video:'', from:'#22d3ee', to:'#0b0b0f' },
+  { title:'Cinematic Teal & Orange', cat:'color',  tools:'DaVinci Resolve', desc:'Before/after colour grade on mirrorless footage.', video:'', from:'#f97316', to:'#22d3ee' },
+  { title:'Fitness Motivation Short', cat:'shorts', tools:'Premiere Pro · CapCut', desc:'High-energy vertical edit with speed ramps.', video:'', from:'#a855f7', to:'#22d3ee' },
+  { title:'Tech Review Deep Dive',  cat:'youtube', tools:'Premiere Pro · After Effects', desc:'Retention-optimised review with animated callouts.', video:'', from:'#06b6d4', to:'#8b5cf6' },
+  { title:'Gaming Thumbnail Pack',  cat:'color',   tools:'Photoshop · Lightroom', desc:'Five high-CTR thumbnails with a consistent style.', video:'', from:'#ec4899', to:'#8b5cf6' }
+];
+const SHOWREEL = { title:'2026 Showreel', tools:'Premiere Pro · After Effects · DaVinci Resolve', desc:'A taste of recent work.', video:'', from:'#8b5cf6', to:'#22d3ee' };
+
+const $ = s => document.querySelector(s);
+const grid = $('#grid'), modal = $('#modal');
+
+// Build cards
+grid.innerHTML = PROJECTS.map((p,i) => `
+  <button data-i="${i}" data-cat="${p.cat}" class="proj card text-left rounded-2xl overflow-hidden group">
+    <div class="relative aspect-video" style="background:linear-gradient(135deg,${p.from},${p.to})">
+      <div class="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition flex items-center justify-center">
+        <span class="w-16 h-16 rounded-full bg-white/20 backdrop-blur border border-white/50 flex items-center justify-center opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 transition">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>
+      </div>
+    </div>
+    <div class="p-5"><h3 class="font-display font-bold">${p.title}</h3><p class="text-xs text-cyan mt-1">${p.tools}</p></div>
+  </button>`).join('');
+
+// Filter tabs
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === b));
+  document.querySelectorAll('.proj').forEach(c => c.style.display = (b.dataset.f === 'all' || c.dataset.cat === b.dataset.f) ? '' : 'none');
+});
+
+// Modal
+function openModal(p) {
+  $('#mTitle').textContent = p.title; $('#mTools').textContent = p.tools; $('#mDesc').textContent = p.desc;
+  const box = $('#mediaBox');
+  box.style.background = `linear-gradient(135deg,${p.from},${p.to})`;
+  box.innerHTML = p.video
+    ? `<iframe class="w-full h-full" src="${p.video}" allowfullscreen allow="autoplay; encrypted-media"></iframe>`
+    : `<p class="text-white/80 text-sm px-6 text-center">Placeholder preview. Add your video link in the PROJECTS list.</p>`;
+  modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.style.overflow = 'hidden';
+}
+function closeModal() { modal.classList.add('hidden'); modal.classList.remove('flex'); $('#mediaBox').innerHTML = ''; document.body.style.overflow = ''; }
+grid.addEventListener('click', e => { const c = e.target.closest('.proj'); if (c) openModal(PROJECTS[c.dataset.i]); });
+$('#showreel').addEventListener('click', () => openModal(SHOWREEL));
+$('#closeModal').addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+$('#mCta').addEventListener('click', closeModal);
+
+// Pricing: pre-select package in form, then scroll
+document.querySelectorAll('.choose').forEach(b => b.addEventListener('click', () => {
+  $('#projectType').value = b.dataset.plan;
+  $('#contact').scrollIntoView({ behavior:'smooth' });
+}));
+
+// Mobile menu
+$('#menuBtn').addEventListener('click', () => $('#mobileMenu').classList.toggle('hidden'));
+$('#mobileMenu').addEventListener('click', e => { if (e.target.tagName === 'A') $('#mobileMenu').classList.add('hidden'); });
+
+// Form: front-end only. To receive real submissions, replace the body of this
+// handler with a fetch() POST to Formspree / Web3Forms / your own backend.
+$('#bookForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = new FormData(e.target).get('name');
+  const m = $('#formMsg');
+  m.textContent = `Thanks, ${name}! Your request is in. I'll get back to you within 24 hours.`;
+  m.classList.remove('hidden'); e.target.reset();
+});
+
+// Scroll reveal
+const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('show'); io.unobserve(x.target); } }), { threshold:.12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+$('#yr').textContent = new Date().getFullYear();
+
+/* ============ 3D TILT CARDS ============
+   Any card follows the cursor in 3D. Add class "card" to opt in. */
+document.querySelectorAll('.card:not(form), #showreel').forEach(el => {
+  el.classList.add('tilt');
+  el.addEventListener('pointermove', e => {
+    const b = el.getBoundingClientRect(), x = (e.clientX-b.left)/b.width-.5, y = (e.clientY-b.top)/b.height-.5;
+    el.style.transform = `perspective(900px) rotateY(${x*16}deg) rotateX(${-y*16}deg) translateZ(14px)`;
+  });
+  el.addEventListener('pointerleave', () => el.style.transform = '');
+});
+
+/* ============ 3D SCENE (hero) ============
+   Hooded hacker character + wireframe shapes + particles. Reacts to mouse and scroll.
+   Change colours (hex) or geometry below. */
+(function () {
+  if (!window.THREE) return;
+  const hero = $('#home'), cv = $('#hero3d');
+  const r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .1, 100);
+  cam.position.z = 7;
+  const wire = (geo, col, op) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, wireframe: true, transparent: true, opacity: op }));
+  const grp = new THREE.Group(); scene.add(grp);
+  /* --- 3D HOODED HACKER CHARACTER (built from basic shapes) ---
+     Change colours in the next line. Hover the character and the mask lifts off to reveal his face. */
+  const HOODIE = 0x1d1d29, SKIN = 0xe0b394, MASK_COLOR = 0xeeeeee;
+  scene.add(new THREE.AmbientLight(0xffffff, .7));
+  const key = new THREE.DirectionalLight(0xffffff, .8); key.position.set(0, 2, 6); scene.add(key);
+  const l1 = new THREE.PointLight(0x22d3ee, 2, 30); l1.position.set(4, 3, 5); scene.add(l1);
+  const l2 = new THREE.PointLight(0x8b5cf6, 2, 30); l2.position.set(-4, -2, 4); scene.add(l2);
+  const knot = new THREE.Group();   // the character (named knot so the animation loop moves it)
+  const add = (m, x, y, z, p) => { m.position.set(x, y, z); (p || knot).add(m); return m; };
+  const cloth = new THREE.MeshStandardMaterial({ color: HOODIE, roughness: .9, metalness: .05, side: THREE.DoubleSide });
+  const skin = new THREE.MeshStandardMaterial({ color: SKIN, roughness: .7, metalness: 0 });
+  const basic = c => new THREE.MeshBasicMaterial({ color: c });
+  // Body: shoulders + torso + glowing drawstrings + neon base ring
+  add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), cloth), 0, -1.05, 0).scale.set(1.9, .8, 1);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.2, 2.4, 32), cloth), 0, -2, 0).scale.z = .65;
+  [-.2, .2].forEach(x => add(new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .7, 8), basic(0x22d3ee)), x, -1.3, .97));
+  add(new THREE.Mesh(new THREE.TorusGeometry(1.7, .03, 8, 64), basic(0x22d3ee)), 0, -3.2, 0).rotation.x = Math.PI/2;
+  // Hood: a sphere with the front cut open
+  add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 40, 28, Math.PI/2 + .85, Math.PI*2 - 1.7), cloth), 0, .55, -.05).scale.set(1, 1.12, 1.1);
+  // Head + face (hidden under the mask until you hover)
+  add(new THREE.Mesh(new THREE.SphereGeometry(.8, 32, 24), skin), 0, .5, .2);
+  [-.27, .27].forEach(x => {
+    add(new THREE.Mesh(new THREE.SphereGeometry(.1, 16, 12), basic(0xffffff)), x, .6, .93);            // eye whites
+    add(new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), basic(0x22d3ee)), x, .6, 1.02);          // cyan pupils
+    add(new THREE.Mesh(new THREE.BoxGeometry(.25, .04, .03), basic(0x111111)), x, .78, .9).rotation.z = x < 0 ? .15 : -.15; // brows
+  });
+  add(new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 10), skin), 0, .45, 1.0);                           // nose
+  add(new THREE.Mesh(new THREE.BoxGeometry(.3, .03, .03), basic(0x7a2a2a)), 0, .22, .95);                  // mouth
+  // Hacker mask: white shell + neon details. Everything in maskMats fades out on hover.
+  const mask = new THREE.Group(); mask.position.set(0, .5, .2); knot.add(mask);
+  const maskMats = [];
+  const shell = new THREE.MeshStandardMaterial({ color: MASK_COLOR, roughness: .4, metalness: .1, transparent: true, side: THREE.DoubleSide });
+  maskMats.push(shell);
+  mask.add(new THREE.Mesh(new THREE.SphereGeometry(.95, 32, 24, Math.PI/2 - .9, 1.8, .85, 1.5), shell));
+  const feat = (geo, c, x, y, z, rz) => {
+    const m = new THREE.MeshBasicMaterial({ color: c, transparent: true }); maskMats.push(m);
+    const f = new THREE.Mesh(geo, m); f.position.set(x, y, z); f.rotation.z = rz || 0; mask.add(f);
+  };
+  feat(new THREE.BoxGeometry(.3, .07, .04), 0x22d3ee, -.3, .12, .91, -.35);   // slanted cyan eye slits
+  feat(new THREE.BoxGeometry(.3, .07, .04), 0x22d3ee, .3, .12, .91, .35);
+  feat(new THREE.BoxGeometry(.32, .04, .04), 0x8b5cf6, -.17, -.2, .92, -.4);  // violet moustache
+  feat(new THREE.BoxGeometry(.32, .04, .04), 0x8b5cf6, .17, -.2, .92, .4);
+  feat(new THREE.TorusGeometry(.22, .025, 8, 32, Math.PI), 0x22d3ee, 0, -.3, .88, Math.PI);   // grin
+  // Hover detection: is the cursor over the character? (raycast from the cursor into the scene)
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let hovering = false, rv = 0;
+  ['pointermove', 'pointerdown'].forEach(ev => addEventListener(ev, e => {
+    const b = cv.getBoundingClientRect();
+    ndc.set(((e.clientX - b.left)/b.width)*2 - 1, -((e.clientY - b.top)/b.height)*2 + 1);
+    ray.setFromCamera(ndc, cam);
+    hovering = ray.intersectObject(knot, true).length > 0;
+  }));   // violet
+  const ico  = wire(new THREE.IcosahedronGeometry(.8, 1), 0x22d3ee, .7);             // cyan
+  const ring = wire(new THREE.TorusGeometry(1.1, .06, 8, 60), 0x22d3ee, .6);
+  ico.position.set(-3.2, -1.6, -1); ring.position.set(3.4, 2, -2);
+  grp.add(knot, ico, ring);
+  const N = 450, pos = new Float32Array(N*3).map(() => (Math.random()-.5)*20);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffffff, size: .035, transparent: true, opacity: .6 }));
+  scene.add(pts);
+  function resize() {
+    const w = hero.clientWidth, h = hero.clientHeight;
+    r.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix();
+    grp.position.x = w > 1024 ? 2.4 : 0;      // sits behind the showreel on desktop, centred on mobile
+    grp.scale.setScalar(w > 1024 ? 1 : .75);
+  }
+  addEventListener('resize', resize); resize();
+  let mx = 0, my = 0;
+  addEventListener('pointermove', e => { mx = e.clientX/innerWidth-.5; my = e.clientY/innerHeight-.5; });
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function tick(t) {
+    requestAnimationFrame(tick);
+    if (scrollY > hero.offsetHeight) return;   // pause when off-screen
+    const s = still ? 0 : 1;
+knot.rotation.y = Math.sin(t/1500)*.25*s; knot.position.y = .5 + Math.sin(t/800)*.1*s;   // gentle sway + hover
+    rv += ((hovering ? 1 : 0) - rv)*.12;                                  // 0 = masked, 1 = face revealed
+    mask.position.y = .5 + rv*.9; mask.rotation.x = -rv*.8; mask.visible = rv < .98;   // mask lifts up
+    maskMats.forEach(m => m.opacity = 1 - rv);                            // ...and fades away
+    ico.rotation.x += .01*s; ico.rotation.y += .008*s; ring.rotation.x += .012*s;
+    ico.position.y = -1.6 + Math.sin(t/900)*.3*s;
+    grp.rotation.y += (mx*.7 - grp.rotation.y)*.05;
+    grp.rotation.x += (my*.5 - grp.rotation.x)*.05;
+    grp.position.y = scrollY*.004;
+    pts.rotation.y += .0006*s;
+    r.render(scene, cam);
+  })(0);
+})();
+
+/* ============ PHONK SOUNDTRACK ============
+   Browsers block autoplay, so music starts on the visitor's FIRST click/tap/key press.
+   By default it plays an original phonk-style loop (140 BPM, F minor: 808s, cowbell, claps, hats)
+   generated live with the Web Audio API, so there are no copyright issues.
+   To use your OWN licensed track instead, set AUDIO_SRC to an mp3 path, e.g. 'music/phonk.mp3'. */
+const AUDIO_SRC = '';
+(function () {
+  let ac, master, nb, timer, el, next = 0, step = 0, on = false, userOff = false;
+  const S = 60/140/4, roots = [87.31, 87.31, 69.3, 65.41];                       // 16th-note length, bass notes per bar
+  const mel = [[0,523],[3,622],[6,523],[8,415],[10,466],[12,523],[14,415]];       // cowbell melody [step, Hz]
+  const curve = new Float32Array(256).map((_, i) => Math.tanh((i/128 - 1)*4));   // 808 distortion
+  function osc(type, f0, f1, t, d, v, dist) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + Math.min(d, .08));
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    let n = o; if (dist) { const w = ac.createWaveShaper(); w.curve = curve; o.connect(w); n = w; }
+    n.connect(g); g.connect(master); o.start(t); o.stop(t + d + .05);
+  }
+  function noise(t, d, type, f, v) {
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = nb; fl.type = type; fl.frequency.value = f;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + d);
+  }
+  function play(i, t) {
+    const b = i % 16, bar = (i >> 4) % 4;
+    if (b == 0 || b == 6 || b == 10 || (bar == 3 && b == 14)) osc('sine', 150, 42, t, .35, 1);       // kick
+    if (b == 0 || b == 3 || b == 6 || b == 10) osc('sine', roots[bar]*2, roots[bar], t, .4, .8, true); // distorted 808
+    if (b == 4 || b == 12) noise(t, .16, 'bandpass', 1800, .7);                                      // clap
+    if (b % 2 == 0 || b > 12) noise(t, .05, 'highpass', 7500, .18);                                  // hi-hats + roll
+    mel.forEach(m => { if (m[0] == b) { osc('square', m[1], m[1], t, .28, .07); osc('square', m[1]*1.5, m[1]*1.5, t, .28, .05); } }); // cowbell
+  }
+  function sched() { while (next < ac.currentTime + .2) { play(step, next); next += S; step = (step + 1) % 64; } }
+  const btn = $('#musicBtn'), eq = btn.querySelector('.eq');
+  function ui() { eq.classList.toggle('on', on); $('#musicLabel').textContent = on ? 'Phonk: ON' : 'Phonk: OFF'; $('#musicHint').style.display = 'none'; }
+  function start() {
+    if (AUDIO_SRC) { el = el || Object.assign(new Audio(AUDIO_SRC), { loop: true, volume: .6 }); el.play().catch(() => {}); }
+    else {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5;
+        const c = ac.createDynamicsCompressor(); master.connect(c); c.connect(ac.destination);
+        nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+      }
+      ac.resume(); next = ac.currentTime + .05; clearInterval(timer); timer = setInterval(sched, 50);
+    }
+    on = true; ui();
+  }
+  function stop() { if (el) el.pause(); clearInterval(timer); if (ac) ac.suspend(); on = false; ui(); }
+  const evs = ['pointerdown', 'keydown', 'touchend'];
+  function unbind() { evs.forEach(e => removeEventListener(e, first)); }
+  function first(e) { if (e.target.closest && e.target.closest('#musicBtn')) return; unbind(); if (!userOff) start(); }
+  evs.forEach(e => addEventListener(e, first));
+  btn.addEventListener('click', () => { unbind(); if (on) { userOff = true; stop(); } else { userOff = false; start(); } });
+})();
+</script>
+</body>
+</html>
